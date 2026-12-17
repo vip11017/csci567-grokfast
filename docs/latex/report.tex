@@ -1,0 +1,95 @@
+\begin{abstract}
+In our runs, tuning weight decay accounted for most of the reduction in time to first reach 95\%. Grokfast reached sustained accuracy sooner in the configurations we tested, and EMA also helped at zero decay. The mechanism behind that benefit and its relevance to standard training conditions remain open.
+\end{abstract}
+
+\section{\texorpdfstring{\textbf{Paper and Central Claim}}{Paper and Central Claim}}\label{paper-and-central-claim}
+
+In grokking, a model fits its training data well before its performance improves on held-out examples. Lee et al.~propose Grokfast, which adds a scaled moving average of recent gradients to the current gradient before the optimizer step. The authors hypothesize that slowly varying gradients promote generalization. On modular multiplication, the paper reports about 50\ensuremath{\times} fewer steps to first reach 95\% validation accuracy with the moving-average version (MA).
+
+\section{\texorpdfstring{\textbf{Evidence and Weak Points}}{Evidence and Weak Points}}\label{evidence-and-weak-points}
+
+The paper's baseline first reaches 95\% validation accuracy at 39,890 steps, compared with 790 for MA and 910 for exponential moving average (EMA). The baseline has zero weight decay, while MA uses 0.01 and EMA uses 0.005. The paper's own zero-decay MA ablation reaches 95\% in 2,940 steps, showing that filtering can help without decay. Parameter trajectories and the filter ablations are consistent with the proposed mechanism. The paper's equivalence between filtering gradients and filtering updates assumes a linear optimizer, leaving the adaptive Adam case outside that result.
+
+\section{\texorpdfstring{\textbf{Alternate Hypothesis}}{Alternate Hypothesis}}\label{alternate-hypothesis}
+
+Our alternative hypothesis is that the zero-decay baseline accounts for much of the headline gap. If regularization explains most of the acceleration, tuning decay with the filter off should bring the first threshold crossing close to the filtered runs. If slow-gradient amplification drives most of the acceleration, a large gap should persist after tuning decay in both arms. We also measured sustained accuracy to test whether filtering helps beyond an early crossing. This comparison can show how much of the speedup tuned decay recovers, while the frequency controls bear on the mechanism. Adam adds its coupled L2 term after Grokfast modifies the loss gradient, while AdamW decouples weight decay from the gradient. This distinction motivates testing both optimizers. The runs varied decay strength and filtering. Parameter-norm and update-norm trajectories were outside the measured outcomes.
+
+\section{\texorpdfstring{\textbf{Experimental Design}}{Experimental Design}}\label{experimental-design}
+
+We trained a two-layer Transformer on x \ensuremath{\times} y mod 97 with a 50:50 train--validation split, batch size 512, and learning rate 0.001. The decay sweep comprised 75 runs across three paired seeds, with Adam and AdamW, EMA on or off, and decay values of 0, 0.001, 0.005, 0.01, 0.05, 0.1, and 1.0. Equivalent zero-decay conditions were shared, and the no-filter, zero-decay baseline came from the replication. We recorded the first evaluation at or above 95\% and the start of the first 1,000-step interval for which every recorded evaluation was at or above 95\%. Validation was evaluated every 10 steps. The sweep used a 100,000-step cap and an early abort for runs below 50\% training accuracy at step 20,000.
+
+For MNIST, QM9, and IMDb we compared the script-default baseline, the higher-decay README command as written, and that command with EMA explicitly enabled. The three README commands omit the filter flag, and all three scripts default to filtering off.
+
+\section{\texorpdfstring{\textbf{Results}}{Results}}\label{results}
+
+\subsection{\texorpdfstring{\textbf{Required experiment \reportmiddot{} H2 weight-decay comparison}}{Required experiment \reportmiddot{} H2 weight-decay comparison}}\label{required-experiment-h2-weight-decay-comparison}
+
+H2 is the required test of the alternative hypothesis. We held the model, optimizer (Adam), learning rate, and seed-specific data split fixed and varied EMA (off or on) and weight decay (0 or 0.005). Four conditions across three paired seeds produced 12 runs. Every run reached 95\% validation accuracy within 100,000 steps.
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lllllll@{}}
+\toprule\noalign{}
+EMA & Decay & Seed 0 & Seed 1 & Seed 2 & Median & Mean \ensuremath{\pm} sample SD \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Off & 0 & 56,800 & 79,640 & 48,650 & 56,800 & 61,697 \ensuremath{\pm} 16,065 \\
+Off & 0.005 & 8,470 & 1,860 & 1,220 & 1,860 & 3,850 \ensuremath{\pm} 4,014 \\
+On & 0 & 8,100 & 10,390 & 9,460 & 9,460 & 9,317 \ensuremath{\pm} 1,152 \\
+On & 0.005 & 910 & 1,350 & 920 & 920 & 1,060 \ensuremath{\pm} 251 \\
+\end{longtable}
+}
+
+The table reports steps to the first 95\% validation evaluation. Weight decay alone reduced the median from 56,800 to 1,860 steps. At decay 0.005, EMA brought it down further to 920 and moved the start of the 1,000-step hold from 17,860 to 6,280. The result supports the weight-decay explanation for much of the headline speedup and shows a remaining benefit from EMA at fixed decay. \href{https://github.com/vip11017/csci567-grokfast/blob/e356c585a18b0efacb08f017eb837656f8b3441e/notebooks/h2_results.ipynb}{GitHub H2 analysis} \reportmiddot{} \href{https://github.com/vip11017/csci567-grokfast/blob/e356c585a18b0efacb08f017eb837656f8b3441e/h2-full-results.zip}{Archived runs}.
+
+\textbf{Modular multiplication.} Entries are median optimization steps over seeds 0--2. The MA row comes from the replication. The decay sweep tested EMA and unfiltered optimizers.
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+Optimizer and filter & First reach & Start of 1,000-step hold \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Adam, no filter, decay 0 & 56,800 & 67,290 \\
+Adam + EMA, decay 0 & 9,460 & 9,790 \\
+Adam, no filter, decay 0.001 & 1,630 & 10,000 \\
+AdamW, no filter, decay 1.0 & 1,130 & 1 of 3 seeds held \\
+Adam + EMA, decay 0.005 & 920 & 6,280 \\
+Adam + MA, decay 0.01 & 900 & 900 \\
+\end{longtable}
+}
+
+In the replication, seed 0 matched the paper's first-crossing counts for MA (790) and EMA (910), while the baseline took 56,800 steps. Tuned AdamW without a filter first reached 95\% in 1,130 median steps, close to MA's 900, but only one seed sustained 95\% for 1,000 steps. The best unfiltered setting for the sustained metric took 10,000 steps. At matched Adam decay of 0.005, adding EMA reduced the median first crossing from 1,860 to 920 and the start of the sustained interval from 17,860 to 6,280. At zero decay, EMA reduced the first crossing from 56,800 to 9,460 steps.
+
+At zero decay, starting MA at step 500 reduced the median first crossing from 2,630 to 1,670 steps. Neither slow-only variant reached 95\% validation accuracy. The two-stage slow-only runs briefly reached about 100\% training accuracy and then collapsed.
+
+\textbf{MNIST.} Figure 9 marks 85\% validation accuracy, although Table 4 labels the threshold 95\%. At 85\%, decay 2.0 reached the threshold in 2,001 median steps with or without EMA, compared with 45,356 steps at decay 0.01 without a filter. The default evaluation interval was 667 steps after early logging.
+
+\textbf{IMDb and QM9.} The median minimum IMDb validation loss was 0.461 for the default baseline, 0.329 for higher decay alone, and 0.359 for higher decay plus EMA. These are extrema over sampled 50-review batches. On QM9, EMA had the lowest loss in two seeds and the highest in one. Recorded losses differ substantially in scale from the paper's, and the released script uses sum pooling and runs for 100,000 optimizer steps with these settings, while the paper describes average pooling and 50,000 iterations. The source of the loss-scale discrepancy remains unresolved.
+
+\section{\texorpdfstring{\textbf{Discussion and Limitations}}{Discussion and Limitations}}\label{discussion-and-limitations}
+
+The strongest result is the distinction between an early threshold crossing and sustained performance. Under the fixed learning rate and tested decay settings, weight decay alone nearly matched the earliest crossing, and filtering retained a larger advantage on the sustained metric. The sweep used three seeds per condition, and the modular validation split also governed stopping. Stability beyond the measured interval and results on an independent test split remain unmeasured.
+
+The momentum and frequency controls (H1) are preliminary. At zero decay, increasing Adam's momentum did not match EMA's speed, and the available high-pass and random-control curves did not reach 95\%. The grid has 26 of 42 completed runs, and the controls did not match actual optimizer update norms. These results leave the frequency-specific mechanism unresolved. A discriminating follow-up would compare EMA with high-pass and random controls at matched optimizer update norms and decay, then evaluate the selected settings on a separate test split. The MNIST grid that varies training-set size and initialization (H3) has no completed results, so the benefit under standard training conditions remains open.
+
+\clearpage
+
+\section*{References}\label{references}
+
+\href{https://arxiv.org/abs/2405.20233}{Lee, J., Kang, B. G., Kim, K., \& Lee, K. M. (2024). Grokfast: Accelerated Grokking by Amplifying Slow Gradients. arXiv:2405.20233.}
+
+\href{https://github.com/ironjr/grokfast}{Official Grokfast implementation} \reportmiddot{} \href{https://github.com/vip11017/csci567-grokfast/blob/1df91951807a9b1a53c1fe91b794b4e84b6d8802/notebooks/grokfast_experiments.ipynb}{Project experiment notebook} \reportmiddot{} \href{https://github.com/vip11017/csci567-grokfast/blob/1df91951807a9b1a53c1fe91b794b4e84b6d8802/docs/results-h2.md}{Weight-decay sweep} \reportmiddot{} \href{https://github.com/vip11017/csci567-grokfast/blob/1df91951807a9b1a53c1fe91b794b4e84b6d8802/docs/results-replication-full.md}{Replication results} \reportmiddot{} \href{https://github.com/vip11017/csci567-grokfast/blob/1df91951807a9b1a53c1fe91b794b4e84b6d8802/docs/results-h1-partial.md}{H1 run status and results}
+
+\section*{Appendix \reportmiddot{} Per-seed results}\label{appendix-per-seed-results}
+
+For seeds 0, 1, and 2, first crossings on modular multiplication were 56,800 / 79,640 / 48,650 for zero-decay Adam, 1,170 / 1,130 / 930 for unfiltered AdamW at decay 1.0, 910 / 1,350 / 920 for EMA at decay 0.005, and 790 / 900 / 1,050 for MA at decay 0.01. The sustained interval began at 6,840 / 6,280 / 4,760 for EMA and 790 / 900 / 1,070 for MA. For unfiltered AdamW at decay 1.0, only seed 2 met the hold criterion, at 15,930 steps. \href{https://github.com/vip11017/csci567-grokfast/tree/1df91951807a9b1a53c1fe91b794b4e84b6d8802/results}{Saved project runs.}
+
+Mean \ensuremath{\pm} sample standard deviation for first crossing was 61,697 \ensuremath{\pm} 16,065 steps for zero-decay Adam, 1,077 \ensuremath{\pm} 129 for unfiltered AdamW at decay 1.0, 1,060 \ensuremath{\pm} 251 for EMA at decay 0.005, and 913 \ensuremath{\pm} 131 for MA at decay 0.01. For the start of the sustained interval, Adam at decay 0.001 took 9,900 \ensuremath{\pm} 458 steps, EMA at decay 0.005 took 5,960 \ensuremath{\pm} 1,076, and MA at decay 0.01 took 920 \ensuremath{\pm} 141. \href{https://github.com/vip11017/csci567-grokfast/blob/1df91951807a9b1a53c1fe91b794b4e84b6d8802/docs/figures/replication_val_acc.png}{Three-seed replication curves} \reportmiddot{} \href{https://github.com/vip11017/csci567-grokfast/blob/1df91951807a9b1a53c1fe91b794b4e84b6d8802/docs/figures/h2_steps_vs_weight_decay.png}{First crossing versus weight decay}.
+
+\subsection*{Use of AI tools}\label{use-of-ai-tools}
+
+The project team implemented and ran the experiments and performed the analysis. ChatGPT helped read and check the paper, cross-check reported numbers against saved runs, draft and polish wording from the team's existing findings, and format the report.

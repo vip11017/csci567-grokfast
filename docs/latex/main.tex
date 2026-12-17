@@ -1,0 +1,30 @@
+% Source for ../CSCI567-Grokfast-Final-Report.pdf.
+% Build from docs/latex with tectonic main.tex or latexmk -xelatex main.tex.
+% The NeurIPS 2026 style file is unchanged from the official author kit.
+% https://neurips.cc/Conferences/2026/CallForPapers
+
+\documentclass{article}
+\usepackage[preprint,nonatbib]{neurips_2026}
+\usepackage[T1]{fontenc}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\graphicspath{{../figures/}}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{calc}
+\usepackage[hidelinks]{hyperref}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\makeatletter
+\renewcommand{\@noticestring}{CSCI 567 final project.}
+\makeatother
+\title{Final Report}
+\author{Salman Sattar \quad Vishal Patel \quad Tomohiko Uemura \quad Chinenye Okoro}
+\hypersetup{pdftitle={CSCI 567 Final Report: Grokfast and Weight Decay},
+pdfauthor={Salman Sattar, Vishal Patel, Tomohiko Uemura, Chinenye Okoro}}
+\newcommand{\reportmiddot}{\ensuremath{\cdot}}
+\pdfstringdefDisableCommands{\def\reportmiddot{ - }}
+\begin{document}
+\maketitle
+\input{report.tex}
+\input{appendix-figures.tex}
+\end{document}

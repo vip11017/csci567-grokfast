@@ -1,0 +1,17 @@
+\clearpage
+\section*{Appendix \reportmiddot{} Replication and weight-decay figures}
+\renewcommand{\thefigure}{A\arabic{figure}}
+
+\begin{figure}[!h]
+  \centering
+  \includegraphics[width=\linewidth,height=.31\textheight,keepaspectratio]{replication_val_acc.png}
+  \caption{\textbf{Modular-multiplication replication.} Nine curves show validation accuracy over optimization steps, with three seeds per setting. The dashed horizontal line marks 95\% accuracy. The orange MA curves hold near the threshold soon after crossing, while the blue EMA curves show repeated drops before stabilizing. The green curves use Adam with zero decay and no filter.}
+  \label{fig:appendix-replication}
+\end{figure}
+
+\begin{figure}[!h]
+  \centering
+  \includegraphics[width=\linewidth,height=.31\textheight,keepaspectratio]{h2_steps_vs_weight_decay.png}
+  \caption{\textbf{First crossing of 95\% across the broader H2 sweep.} Small points are individual seeds that reached the threshold. Connected markers are medians when at least two of the three seeds reached it. The dotted line is the team's 56,800-step median for the paper's zero-decay, unfiltered Adam configuration. The published run took 39,890 steps. At decay 1.0, unfiltered AdamW first reached 95\% in 1,130 median steps.}
+  \label{fig:appendix-decay-sweep}
+\end{figure}
